@@ -1,0 +1,30 @@
+================================================================================
+STREET VENDORS (PROTECTION OF LIVELIHOOD AND REGULATION OF STREET VENDING) ACT
+================================================================================
+
+1. CORE LEGISLATIVE PROTECTIONS:
+- Enacted by the Parliament of India in 2014 to protect the livelihood rights of street vendors and regulate street vending activities.
+- Section 3: No street vendor shall be evicted or relocated until the survey specified under subsection (1) has been completed and the certificate of vending has been issued.
+- Protection against confiscation: Goods and merchandise shall not be arbitrarily confiscated without following statutory due process, providing receipt of seizure, and clear notice.
+
+2. TOWN VENDING COMMITTEE (TVC):
+- Every local authority (Municipal Corporation / Municipality / Nagar Panchayat) must constitute a Town Vending Committee (TVC).
+- Composition: At least 40% representation must be elected representatives of street vendors themselves, with due representation of women, SC, ST, OBC, and persons with disabilities.
+- Duties of TVC:
+  * Conducting vendor identification surveys at least once every 5 years.
+  * Issuing Certificate of Vending (CoV) and Identity Cards to vendors above 14 years of age.
+  * Classifying urban areas into Vending Zones, Restricted Vending Zones, and No-Vending Zones.
+  * Recommending spatial plans for hawking zones, night bazaars, and weekly markets.
+
+3. VENDING ZONES AND MUNICIPAL RELOCATION RULES:
+- Vending Zones: Designated public areas where vending is permitted without time or vehicle restrictions.
+- Restricted Vending Zones: Designated areas with operational time-slots (e.g. 6:00 AM - 11:00 AM) or day-wise access.
+- No-Vending Zones: High security or traffic-congested zones (e.g., immediate hospital gates, railway station bottleneck exits) where vending is prohibited.
+- Eviction / Relocation Process:
+  * Minimum 30 days written notice required before any proposed relocation.
+  * Relocation must ensure alternate, viable vending space within the same ward or economic catchment area.
+  * Rehabilitation compensation if business is affected during infrastructure remodeling.
+
+4. GRIEVANCE REDRESSAL MECHANISM:
+- An independent Grievance Redressal Committee chaired by a retired civil judge or judicial magistrate.
+- Any street vendor aggrieved by TVC decisions, municipal ward notices, or harassment can appeal to the committee.

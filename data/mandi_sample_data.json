@@ -1,0 +1,131 @@
+{
+  "markets": [
+    {
+      "id": "pune_gultekdi",
+      "name": "Gultekdi Market Yard, Pune",
+      "state": "Maharashtra",
+      "district": "Pune",
+      "commodities": {
+        "apple": {
+          "name": "Apple (Kashmiri/Himachal)",
+          "category": "Fruits",
+          "wholesale_min": 75,
+          "wholesale_max": 105,
+          "wholesale_modal": 90,
+          "unit": "Kg",
+          "trend": "Stable",
+          "estimated_spoilage_rate_pct": 8,
+          "recommended_markup_pct": 35,
+          "regional_names": {"hi": "सेब", "mr": "सफरचंद", "ta": "ஆப்பிள்", "te": "ఆపిల్"}
+        },
+        "banana": {
+          "name": "Banana (Robusta/Yelakki)",
+          "category": "Fruits",
+          "wholesale_min": 20,
+          "wholesale_max": 28,
+          "wholesale_modal": 24,
+          "unit": "Dozen",
+          "trend": "Decreasing",
+          "estimated_spoilage_rate_pct": 12,
+          "recommended_markup_pct": 40,
+          "regional_names": {"hi": "केला", "mr": "केळी", "ta": "வாழைப்பழம்", "te": "అరటిపండు"}
+        },
+        "mango": {
+          "name": "Mango (Alphonso/Kesar)",
+          "category": "Fruits",
+          "wholesale_min": 70,
+          "wholesale_max": 110,
+          "wholesale_modal": 85,
+          "unit": "Kg",
+          "trend": "Increasing",
+          "estimated_spoilage_rate_pct": 15,
+          "recommended_markup_pct": 45,
+          "regional_names": {"hi": "आम", "mr": "आंबा", "ta": "மாம்பழம்", "te": "మామిడి"}
+        },
+        "tomato": {
+          "name": "Tomato (Hybrid/Desi)",
+          "category": "Vegetables",
+          "wholesale_min": 18,
+          "wholesale_max": 26,
+          "wholesale_modal": 22,
+          "unit": "Kg",
+          "trend": "Volatile",
+          "estimated_spoilage_rate_pct": 14,
+          "recommended_markup_pct": 40,
+          "regional_names": {"hi": "टमाटर", "mr": "टोमॅटो", "ta": "தக்காளி", "te": "టమోటా"}
+        },
+        "onion": {
+          "name": "Onion (Nashik Red)",
+          "category": "Vegetables",
+          "wholesale_min": 24,
+          "wholesale_max": 32,
+          "wholesale_modal": 28,
+          "unit": "Kg",
+          "trend": "Increasing",
+          "estimated_spoilage_rate_pct": 5,
+          "recommended_markup_pct": 30,
+          "regional_names": {"hi": "प्याज", "mr": "कांदा", "ta": "வெங்காயம்", "te": "ఉల్లిపాయ"}
+        },
+        "potato": {
+          "name": "Potato (Jyoti/Agra)",
+          "category": "Vegetables",
+          "wholesale_min": 16,
+          "wholesale_max": 22,
+          "wholesale_modal": 19,
+          "unit": "Kg",
+          "trend": "Stable",
+          "estimated_spoilage_rate_pct": 4,
+          "recommended_markup_pct": 30,
+          "regional_names": {"hi": "आलू", "mr": "बटाटा", "ta": "உருளைக்கிழங்கு", "te": "బంగాళాదుంప"}
+        },
+        "lemon": {
+          "name": "Lemon (Kagzi)",
+          "category": "Vegetables",
+          "wholesale_min": 50,
+          "wholesale_max": 80,
+          "wholesale_modal": 65,
+          "unit": "Kg",
+          "trend": "Increasing",
+          "estimated_spoilage_rate_pct": 7,
+          "recommended_markup_pct": 40,
+          "regional_names": {"hi": "नींबू", "mr": "लिंबू", "ta": "எலுமிச்சை", "te": "నిమ్మకాయ"}
+        }
+      }
+    },
+    {
+      "id": "delhi_azadpur",
+      "name": "Azadpur Mandi, Delhi",
+      "state": "Delhi",
+      "district": "North Delhi",
+      "commodities": {
+        "apple": {"name": "Apple (Kashmiri)", "category": "Fruits", "wholesale_min": 70, "wholesale_max": 100, "wholesale_modal": 85, "unit": "Kg", "trend": "Stable", "estimated_spoilage_rate_pct": 8, "recommended_markup_pct": 35, "regional_names": {"hi": "सेब"}},
+        "tomato": {"name": "Tomato", "category": "Vegetables", "wholesale_min": 15, "wholesale_max": 24, "wholesale_modal": 20, "unit": "Kg", "trend": "Stable", "estimated_spoilage_rate_pct": 14, "recommended_markup_pct": 40, "regional_names": {"hi": "टमाटर"}},
+        "onion": {"name": "Onion", "category": "Vegetables", "wholesale_min": 22, "wholesale_max": 30, "wholesale_modal": 26, "unit": "Kg", "trend": "Increasing", "estimated_spoilage_rate_pct": 5, "recommended_markup_pct": 30, "regional_names": {"hi": "प्याज"}},
+        "potato": {"name": "Potato", "category": "Vegetables", "wholesale_min": 14, "wholesale_max": 20, "wholesale_modal": 17, "unit": "Kg", "trend": "Stable", "estimated_spoilage_rate_pct": 4, "recommended_markup_pct": 30, "regional_names": {"hi": "आलू"}}
+      }
+    },
+    {
+      "id": "mumbai_vashi",
+      "name": "Vashi APMC, Navi Mumbai",
+      "state": "Maharashtra",
+      "district": "Thane",
+      "commodities": {
+        "apple": {"name": "Apple", "category": "Fruits", "wholesale_min": 80, "wholesale_max": 115, "wholesale_modal": 95, "unit": "Kg", "trend": "Stable", "estimated_spoilage_rate_pct": 8, "recommended_markup_pct": 35, "regional_names": {"mr": "सफरचंद", "hi": "सेब"}},
+        "banana": {"name": "Banana", "category": "Fruits", "wholesale_min": 22, "wholesale_max": 30, "wholesale_modal": 26, "unit": "Dozen", "trend": "Stable", "estimated_spoilage_rate_pct": 12, "recommended_markup_pct": 40, "regional_names": {"mr": "केळी", "hi": "केला"}},
+        "mango": {"name": "Ratnagiri Alphonso", "category": "Fruits", "wholesale_min": 90, "wholesale_max": 140, "wholesale_modal": 110, "unit": "Kg", "trend": "Increasing", "estimated_spoilage_rate_pct": 15, "recommended_markup_pct": 45, "regional_names": {"mr": "हापूस आंबा", "hi": "आम"}},
+        "tomato": {"name": "Tomato", "category": "Vegetables", "wholesale_min": 20, "wholesale_max": 28, "wholesale_modal": 24, "unit": "Kg", "trend": "Volatile", "estimated_spoilage_rate_pct": 14, "recommended_markup_pct": 40, "regional_names": {"mr": "टोमॅटो", "hi": "टमाटर"}}
+      }
+    },
+    {
+      "id": "chennai_koyambedu",
+      "name": "Koyambedu Wholesale Market, Chennai",
+      "state": "Tamil Nadu",
+      "district": "Chennai",
+      "commodities": {
+        "apple": {"name": "Apple", "category": "Fruits", "wholesale_min": 85, "wholesale_max": 120, "wholesale_modal": 100, "unit": "Kg", "trend": "Stable", "estimated_spoilage_rate_pct": 8, "recommended_markup_pct": 35, "regional_names": {"ta": "ஆப்பிள்"}},
+        "banana": {"name": "Banana (Poovan/Nendran)", "category": "Fruits", "wholesale_min": 25, "wholesale_max": 35, "wholesale_modal": 30, "unit": "Dozen", "trend": "Stable", "estimated_spoilage_rate_pct": 12, "recommended_markup_pct": 40, "regional_names": {"ta": "வாழைப்பழம்"}},
+        "onion": {"name": "Onion (Small/Bellary)", "category": "Vegetables", "wholesale_min": 35, "wholesale_max": 50, "wholesale_modal": 42, "unit": "Kg", "trend": "Increasing", "estimated_spoilage_rate_pct": 5, "recommended_markup_pct": 30, "regional_names": {"ta": "வெங்காயம்"}}
+      }
+    }
+  ]
+}

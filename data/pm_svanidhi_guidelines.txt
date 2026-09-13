@@ -1,0 +1,54 @@
+================================================================================
+PM SVANIDHI SCHEME GUIDELINES (Ministry of Housing and Urban Affairs - MoHUA)
+================================================================================
+
+1. SCHEME OBJECTIVE:
+PM Street Vendor's AtmaNirbhar Nidhi (PM SVANidhi) is a central sector micro-credit scheme launched by the Ministry of Housing and Urban Affairs (MoHUA) to facilitate working capital loans to street vendors to help them restart their livelihoods affected by the COVID-19 pandemic and economic disruptions.
+
+2. TARGET BENEFICIARIES:
+- Street vendors / Hawkers vending in urban areas, peri-urban areas, or rural vendors vending in urban geographical limits.
+- Vendors who possess a Certificate of Vending (CoV) / Identity Card issued by Urban Local Bodies (ULBs).
+- Vendors who have been identified in the survey but have not been issued Identity Card / Certificate of Vending (provisional Letter of Recommendation - LoR generated).
+- Street vendors left out of the ULB-led identification survey or who started vending after the survey: Can obtain a Letter of Recommendation (LoR) from Town Vending Committee (TVC) or ULB.
+
+3. LOAN TRANCHES & FINANCIAL STRUCTURE:
+- TRANCHE 1 (Initial Working Capital):
+  * Amount: Up to ₹10,000
+  * Tenure: 1 year (12 monthly equated installments)
+  * Collateral: Nil (100% Collateral-Free)
+  * Prepayment penalty: No penalty on early closure
+
+- TRANCHE 2 (Enhanced Working Capital):
+  * Amount: Up to ₹20,000
+  * Eligibility: Successful and timely repayment / early closure of Tranche 1 loan.
+  * Tenure: 18 months
+
+- TRANCHE 3 (Scale-up Working Capital):
+  * Amount: Up to ₹50,000
+  * Eligibility: Successful and timely repayment of Tranche 2 loan.
+  * Tenure: 36 months
+
+4. FISCAL INCENTIVES & SUBSIDIES:
+- Interest Subsidy: 7% per annum interest subsidy directly credited to the vendor's bank account on a quarterly basis upon timely EMI repayments.
+- Digital Transaction Cashback Incentive:
+  * Monthly cashback of up to ₹100 (₹1,200 annually) for conducting UPI / QR code based transactions:
+    - ₹1 for each transaction above ₹25 (up to first 50 transactions per month = ₹50)
+    - Next 50 transactions: ₹0.50 per transaction (additional ₹25)
+    - Next 100 transactions: ₹0.25 per transaction (additional ₹25)
+  * Total potential benefit: Maximum ₹100 cashback per month.
+
+5. REQUIRED KYC & ONBOARDING DOCUMENTS:
+- Aadhaar Card (linked to active mobile number for OTP verification).
+- Bank Account Passbook / Statement (showing IFSC code & Account Number).
+- Certificate of Vending (CoV) OR Urban Local Body (ULB) Identity Card OR Letter of Recommendation (LoR) from TVC.
+- One Passport-size photograph or live selfie.
+- Active UPI VPA / QR code linkage for receiving digital cashback.
+
+6. APPLICATION PROCESS VIA PMSVANIDHI PORTAL:
+- Step 1: Visit official portal (pmsvanidhi.mohua.gov.in) or common service center (CSC / Banking Correspondent / Microfinance Institution).
+- Step 2: Verify Mobile Number via Aadhaar OTP.
+- Step 3: Select Vendor Category (Category A: ID Card holder, Category B: Surveyed vendor, Category C: LoR applicant).
+- Step 4: Fill Personal, Family, and Vending Details (Vending zone, ward number, commodity sold).
+- Step 5: Select Preferred Lending Institution (Public Sector Bank, Regional Rural Bank, Small Finance Bank, MFI, or SHG bank).
+- Step 6: Submit application and receive Application Tracking ID.
+- Loan disbursement usually takes 7 to 14 working days.

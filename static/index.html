@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VyapaarAI - Street Vendor Digitalization Agent | IBM Granite on watsonx.ai</title>
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Marked for Markdown rendering -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <!-- Leaflet CSS & JS for Geo Vending Maps -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <!-- Custom Styles -->
+  <link rel="stylesheet" href="/static/css/styles.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans">
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="bg-slate-900 text-white sticky top-0 z-50 border-b border-slate-800 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <div class="w-10 h-10 rounded-xl gradient-ibm flex items-center justify-center shadow-lg shadow-blue-500/30">
+          <i data-lucide="store" class="w-6 h-6 text-white"></i>
+        </div>
+        <div>
+          <div class="flex items-center space-x-2">
+            <span id="app-title-text" class="font-extrabold text-xl tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-blue-400 via-indigo-200 to-white">VyapaarAI</span>
+            <span id="app-badge-text" class="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-400/30">PS #29</span>
+          </div>
+          <p id="app-subtitle-text" class="text-xs text-slate-400 hidden sm:block">Street Vendor Digitalization & Micro-Credit Agent</p>
+        </div>
+      </div>
+
+      <!-- Controls: Vendor Switcher, IBM Status & 11 Indian Languages -->
+      <div class="flex items-center space-x-2 sm:space-x-3">
+        <!-- Multi-Vendor Switcher -->
+        <div class="relative hidden md:block">
+          <select id="vendor-selector" onchange="onVendorSelect(this.value)" class="bg-slate-800 text-slate-200 text-xs rounded-xl px-3 py-1.5 border border-slate-700 focus:ring-2 focus:ring-blue-500 focus:outline-none cursor-pointer">
+            <!-- Populated via JS -->
+          </select>
+        </div>
+
+        <button onclick="openAddVendorModal()" class="text-xs px-2.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold transition flex items-center gap-1 shadow-sm">
+          <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+          <span id="add-vendor-btn-text">+ Add Stall</span>
+        </button>
+
+        <!-- IBM Granite Badge -->
+        <div id="granite-status-pill" class="hidden lg:flex items-center space-x-2 bg-slate-800 px-3 py-1.5 rounded-full border border-slate-700 text-xs text-slate-300">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span class="font-medium" id="model-status-text">IBM Granite 3-8B</span>
+        </div>
+
+        <!-- Language Selector (11 Official Indian Languages) -->
+        <div class="relative">
+          <select id="lang-select" onchange="changeLanguage(this.value)" class="bg-blue-600 text-white font-semibold text-xs rounded-xl px-3 py-1.5 border border-blue-500 shadow-sm focus:ring-2 focus:ring-white focus:outline-none cursor-pointer">
+            <option value="en">English (EN)</option>
+            <option value="hi" selected>हिन्दी (Hindi)</option>
+            <option value="mr">मराठी (Marathi)</option>
+            <option value="ta">தமிழ் (Tamil)</option>
+            <option value="te">తెలుగు (Telugu)</option>
+            <option value="bn">বাংলা (Bengali)</option>
+            <option value="gu">ગુજરાતી (Gujarati)</option>
+            <option value="kn">ಕನ್ನಡ (Kannada)</option>
+            <option value="ml">മലയാളം (Malayalam)</option>
+            <option value="pa">ਪੰਜਾਬੀ (Punjabi)</option>
+            <option value="or">ଓଡ଼ିଆ (Odia)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ACTIVE VENDOR PROFILE BAR -->
+  <div class="bg-white border-b border-slate-200 py-2.5 px-4 sm:px-6 lg:px-8 shadow-xs">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3 text-xs">
+      <div class="flex items-center space-x-3">
+        <div class="w-8 h-8 rounded-lg bg-indigo-50 border border-indigo-200 flex items-center justify-center text-indigo-700 font-bold">
+          <i data-lucide="shopping-cart" class="w-4 h-4"></i>
+        </div>
+        <div>
+          <div class="flex items-center space-x-2">
+            <span id="bar-vendor-name" class="font-bold text-slate-900 text-sm">Ramesh Fruit Corner</span>
+            <span id="bar-vendor-category" class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-semibold border border-emerald-200 text-[10px]">Fresh Fruits</span>
+            <span class="text-amber-500 font-bold flex items-center gap-0.5">★ <span id="bar-vendor-rating">4.8</span></span>
+          </div>
+          <p id="bar-vendor-location" class="text-slate-500 text-[11px]"><i data-lucide="map-pin" class="w-3 h-3 inline"></i> Camp Area, Pune, Maharashtra</p>
+        </div>
+      </div>
+
+      <div class="flex items-center space-x-4">
+        <div class="text-right">
+          <span class="text-[10px] text-slate-400 uppercase font-semibold">UPI ID</span>
+          <p id="bar-vendor-upi" class="font-mono font-bold text-slate-800">ramesh.fruits@upi</p>
+        </div>
+        <div class="text-right border-l border-slate-200 pl-4">
+          <span class="text-[10px] text-slate-400 uppercase font-semibold">Daily Target</span>
+          <p id="bar-vendor-target" class="font-bold text-indigo-600">₹3,500</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN CONTAINER -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- HERO & VOICE ASSISTANT -->
+    <section class="card-glass rounded-2xl p-6 shadow-sm border border-slate-200 relative overflow-hidden">
+      <div class="absolute top-0 right-0 w-96 h-96 bg-blue-500/5 rounded-full filter blur-3xl -z-10"></div>
+      
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
+        <div>
+          <h1 id="hero-title" class="text-2xl font-bold text-slate-900 flex items-center gap-2">
+            <span>Autonomous Voice-First Business Partner</span>
+          </h1>
+          <p id="hero-desc" class="text-sm text-slate-600 mt-1">
+            Empowering Indian hawkers with real-time Mandi pricing, PM SVANidhi loans, ONDC catalogs, and instant WhatsApp marketing.
+          </p>
+        </div>
+
+        <!-- Quick City Hawkers Switch -->
+        <div class="flex flex-wrap gap-2">
+          <button onclick="selectVendorById('vendor_pune_ramesh')" class="text-xs px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-700 border border-slate-200 font-medium transition flex items-center gap-1.5">
+            🍎 <span>Pune (Ramesh)</span>
+          </button>
+          <button onclick="selectVendorById('vendor_mumbai_suresh')" class="text-xs px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-700 border border-slate-200 font-medium transition flex items-center gap-1.5">
+            🥦 <span>Mumbai (Suresh)</span>
+          </button>
+          <button onclick="selectVendorById('vendor_chennai_kavitha')" class="text-xs px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-700 border border-slate-200 font-medium transition flex items-center gap-1.5">
+            🍌 <span>Chennai (Kavitha)</span>
+          </button>
+          <button onclick="selectVendorById('vendor_delhi_amit')" class="text-xs px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-slate-700 border border-slate-200 font-medium transition flex items-center gap-1.5">
+            🍇 <span>Delhi (Amit)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- VOICE & QUERY INPUT PANEL -->
+      <div class="space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label id="lbl-vendor-name" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Vendor / Stall Name</label>
+            <input id="input-vendor-name" type="text" value="Ramesh Fruit Corner" class="w-full px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+          </div>
+          <div>
+            <label id="lbl-commodity" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Primary Commodity</label>
+            <input id="input-commodity" type="text" value="Apple" class="w-full px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+          </div>
+          <div>
+            <label id="lbl-location" class="block text-xs font-semibold text-slate-600 uppercase mb-1">Vending Location / Market</label>
+            <input id="input-location" type="text" value="Camp Area, Pune, Maharashtra" class="w-full px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+          </div>
+        </div>
+
+        <div class="relative">
+          <textarea id="input-query" rows="2" class="w-full p-4 pr-32 text-sm bg-white border border-slate-300 rounded-2xl focus:ring-2 focus:ring-blue-500 focus:outline-none resize-none shadow-sm" placeholder="Ask anything in your voice or type..."></textarea>
+          
+          <div class="absolute right-3 bottom-3 flex items-center space-x-2">
+            <!-- Voice Input Button -->
+            <button id="btn-mic" onclick="toggleVoiceInput()" class="p-2.5 rounded-xl bg-slate-100 hover:bg-red-50 text-slate-700 hover:text-red-600 border border-slate-200 transition shadow-sm flex items-center justify-center" title="Speak in your Indian language">
+              <i data-lucide="mic" id="mic-icon" class="w-5 h-5"></i>
+            </button>
+
+            <!-- Submit Agentic Run Button -->
+            <button id="btn-submit" onclick="executeAgentAnalysis()" class="px-4 py-2.5 rounded-xl gradient-ibm text-white font-semibold text-xs tracking-wide shadow-md shadow-blue-500/20 hover:opacity-95 transition flex items-center space-x-1.5">
+              <i data-lucide="sparkles" class="w-4 h-4"></i>
+              <span id="btn-submit-text">Run Agent</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Voice Status Banner -->
+        <div id="voice-listening-banner" class="hidden items-center justify-between px-4 py-2 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700">
+          <div class="flex items-center space-x-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-red-500 animate-ping"></span>
+            <span id="voice-listening-text" class="font-medium">Listening to your voice... Speak now in your selected language!</span>
+          </div>
+          <button onclick="toggleVoiceInput()" id="voice-stop-text" class="font-bold underline text-red-800">Stop</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- AGENTIC REASONING CHAIN -->
+    <section id="reasoning-tracker-card" class="card-glass rounded-2xl p-5 border border-slate-200 shadow-sm">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+          <i data-lucide="cpu" class="w-4 h-4 text-blue-600"></i>
+          <span>Multi-Agent Workflow & Tool Reasoning Chain</span>
+        </h3>
+        <span id="workflow-status-badge" class="text-xs px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 font-medium">Ready</span>
+      </div>
+
+      <div id="reasoning-steps-container" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2">
+        <div class="p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+          <div class="flex items-center justify-between text-slate-400 font-bold mb-1">
+            <span>NODE 1</span>
+            <i data-lucide="compass" class="w-3.5 h-3.5"></i>
+          </div>
+          <p class="font-semibold text-slate-700">Intent Router</p>
+          <span class="text-[10px] text-slate-500">Extracts entities</span>
+        </div>
+
+        <div class="p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+          <div class="flex items-center justify-between text-slate-400 font-bold mb-1">
+            <span>NODE 2</span>
+            <i data-lucide="trending-up" class="w-3.5 h-3.5"></i>
+          </div>
+          <p class="font-semibold text-slate-700">Mandi Spot Agent</p>
+          <span class="text-[10px] text-slate-500">Wholesale APMC</span>
+        </div>
+
+        <div class="p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+          <div class="flex items-center justify-between text-slate-400 font-bold mb-1">
+            <span>NODE 3</span>
+            <i data-lucide="book-open-check" class="w-3.5 h-3.5"></i>
+          </div>
+          <p class="font-semibold text-slate-700">Scheme RAG</p>
+          <span class="text-[10px] text-slate-500">PM SVANidhi</span>
+        </div>
+
+        <div class="p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+          <div class="flex items-center justify-between text-slate-400 font-bold mb-1">
+            <span>NODE 4</span>
+            <i data-lucide="shopping-bag" class="w-3.5 h-3.5"></i>
+          </div>
+          <p class="font-semibold text-slate-700">ONDC Compiler</p>
+          <span class="text-[10px] text-slate-500">Live Dukaan</span>
+        </div>
+
+        <div class="p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+          <div class="flex items-center justify-between text-slate-400 font-bold mb-1">
+            <span>NODE 5</span>
+            <i data-lucide="qr-code" class="w-3.5 h-3.5"></i>
+          </div>
+          <p class="font-semibold text-slate-700">Marketing & Standee</p>
+          <span class="text-[10px] text-slate-500">QR & WhatsApp</span>
+        </div>
+
+        <div class="p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+          <div class="flex items-center justify-between text-slate-400 font-bold mb-1">
+            <span>NODE 6</span>
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+          </div>
+          <p class="font-semibold text-slate-700">IBM Granite LLM</p>
+          <span class="text-[10px] text-slate-500">Synthesis</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- TABBED WORKSPACES -->
+    <div class="space-y-4">
+      <!-- Tab Navigation -->
+      <div class="flex overflow-x-auto space-x-2 border-b border-slate-200 pb-2">
+        <button onclick="switchTab('roadmap')" id="tab-btn-roadmap" class="px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-blue-600 text-white shadow-sm flex items-center space-x-1.5 transition whitespace-nowrap">
+          <i data-lucide="file-text" class="w-4 h-4"></i>
+          <span id="tab-title-roadmap">Granite Roadmap</span>
+        </button>
+        <button onclick="switchTab('store')" id="tab-btn-store" class="px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl text-slate-600 hover:bg-slate-100 flex items-center space-x-1.5 transition whitespace-nowrap">
+          <i data-lucide="shopping-cart" class="w-4 h-4"></i>
+          <span id="tab-title-store">ONDC Digital Dukaan</span>
+        </button>
+        <button onclick="switchTab('mandi')" id="tab-btn-mandi" class="px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl text-slate-600 hover:bg-slate-100 flex items-center space-x-1.5 transition whitespace-nowrap">
+          <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+          <span id="tab-title-mandi">Mandi Pricing & Spoilage</span>
+        </button>
+        <button onclick="switchTab('marketing')" id="tab-btn-marketing" class="px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl text-slate-600 hover:bg-slate-100 flex items-center space-x-1.5 transition whitespace-nowrap">
+          <i data-lucide="megaphone" class="w-4 h-4"></i>
+          <span id="tab-title-marketing">UPI QR & Standee Studio</span>
+        </button>
+        <button onclick="switchTab('schemes')" id="tab-btn-schemes" class="px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl text-slate-600 hover:bg-slate-100 flex items-center space-x-1.5 transition whitespace-nowrap">
+          <i data-lucide="landmark" class="w-4 h-4"></i>
+          <span id="tab-title-schemes">PM SVANidhi Navigator</span>
+        </button>
+        <button onclick="switchTab('map')" id="tab-btn-map" class="px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl text-slate-600 hover:bg-slate-100 flex items-center space-x-1.5 transition whitespace-nowrap">
+          <i data-lucide="map" class="w-4 h-4"></i>
+          <span id="tab-title-map">Geo Vending Map</span>
+        </button>
+        <button onclick="switchTab('ledger')" id="tab-btn-ledger" class="px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl text-slate-600 hover:bg-slate-100 flex items-center space-x-1.5 transition whitespace-nowrap">
+          <i data-lucide="calculator" class="w-4 h-4"></i>
+          <span id="tab-title-ledger">Daily Profit Ledger</span>
+        </button>
+      </div>
+
+      <!-- TAB 1: GRANITE ROADMAP (With Play/Pause/Stop Vernacular TTS Audio Player) -->
+      <div id="tab-content-roadmap" class="space-y-4">
+        <div class="card-glass rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-100 pb-4 gap-3">
+            <div>
+              <h2 class="text-lg font-bold text-slate-900">IBM Granite Synthesized Business Roadmap</h2>
+              <p class="text-xs text-slate-500">Grounded in verified PM SVANidhi gazettes, APMC mandi rates, and local SEO protocols.</p>
+            </div>
+            
+            <!-- Complete Audio Controller with Play, Pause, Stop, & Speed Rate -->
+            <div class="flex items-center space-x-2 bg-slate-50 p-2 rounded-2xl border border-slate-200">
+              <button onclick="playOrPauseAudio()" id="btn-audio-play" class="px-3 py-1.5 text-xs bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-medium flex items-center space-x-1.5 shadow-sm transition">
+                <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
+                <span id="btn-audio-text">Listen Audio</span>
+              </button>
+              <button onclick="stopAudio()" id="btn-audio-stop" class="px-2.5 py-1.5 text-xs bg-slate-200 hover:bg-red-100 hover:text-red-700 text-slate-700 rounded-xl font-medium transition" title="Stop Audio">
+                <i data-lucide="square" class="w-3.5 h-3.5"></i>
+              </button>
+              <select id="audio-speed-select" onchange="setAudioSpeed(this.value)" class="text-[11px] bg-white border border-slate-300 rounded-lg px-2 py-1 font-semibold text-slate-700">
+                <option value="0.8">0.8x</option>
+                <option value="0.95" selected>1.0x</option>
+                <option value="1.2">1.2x</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="agent-roadmap-output" class="prose prose-sm max-w-none text-slate-800 leading-relaxed space-y-4">
+            <div class="text-center py-12 text-slate-400">
+              <i data-lucide="bot" class="w-12 h-12 mx-auto mb-2 text-slate-300"></i>
+              <p class="text-sm">Click <strong>"Run Agent"</strong> or speak in your voice to generate the complete Granite-powered business roadmap.</p>
+            </div>
+          </div>
+
+          <!-- Grounded RAG Citations Section -->
+          <div id="rag-citations-box" class="mt-6 pt-4 border-t border-slate-100 hidden">
+            <h4 id="lbl-verified-sources" class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+              <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-600"></i>
+              <span>Verified Legal & Policy Sources (Zero-Hallucination Grounding)</span>
+            </h4>
+            <div id="rag-citations-list" class="space-y-2 text-xs"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: LIVE ONDC DIGITAL DUKAAN & CATALOG (Visual Storefront) -->
+      <div id="tab-content-store" class="hidden space-y-4">
+        <div class="card-glass rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-100 pb-4 gap-3">
+            <div>
+              <h2 id="ondc-store-heading" class="text-lg font-bold text-slate-900">Live ONDC Digital Storefront</h2>
+              <p id="ondc-store-sub" class="text-xs text-slate-500">Visual catalog ready for buyer apps (Paytm, Magicpin, Pincode). Street vendors can manage stock in 1 click!</p>
+            </div>
+            
+            <div class="flex items-center space-x-2">
+              <button onclick="openAddProductModal()" class="px-4 py-2 text-xs bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold flex items-center gap-1.5 shadow-md shadow-emerald-600/20 transition">
+                <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                <span id="btn-add-product-text">+ Add Product / Item</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Product Cards Grid -->
+          <div id="ondc-products-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            <!-- Rendered dynamically -->
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: MANDI INTELLIGENCE & PROFIT MARGIN ADVISOR -->
+      <div id="tab-content-mandi" class="hidden space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <!-- Mandi Rates Card -->
+          <div class="card-glass rounded-2xl p-5 border border-slate-200 shadow-sm md:col-span-2 space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">
+                <i data-lucide="trending-up" class="w-4 h-4 text-emerald-600"></i>
+                <span id="mandi-commodity-title">Mandi Benchmark</span>
+              </h3>
+              <span id="mandi-location-badge" class="text-xs px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 font-medium">Pune Gultekdi</span>
+            </div>
+
+            <div class="grid grid-cols-3 gap-3">
+              <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 text-center">
+                <span class="text-[10px] text-slate-500 uppercase font-semibold">Min Wholesale</span>
+                <p id="mandi-min-rate" class="text-lg font-bold text-slate-800">₹75</p>
+                <span class="text-[10px] text-slate-400">per Kg</span>
+              </div>
+              <div class="p-3 bg-emerald-50 rounded-xl border border-emerald-200 text-center">
+                <span class="text-[10px] text-emerald-700 uppercase font-bold">Modal Spot Price</span>
+                <p id="mandi-modal-rate" class="text-xl font-extrabold text-emerald-700">₹90</p>
+                <span class="text-[10px] text-emerald-600">Benchmark Cost</span>
+              </div>
+              <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 text-center">
+                <span class="text-[10px] text-slate-500 uppercase font-semibold">Max Wholesale</span>
+                <p id="mandi-max-rate" class="text-lg font-bold text-slate-800">₹105</p>
+                <span class="text-[10px] text-slate-400">per Kg</span>
+              </div>
+            </div>
+
+            <!-- Spoilage Factor & Profit Math -->
+            <div class="p-4 bg-amber-50/60 rounded-xl border border-amber-200/80 space-y-3">
+              <div class="flex items-center justify-between text-xs font-semibold text-amber-900">
+                <span>Perishable Spoilage Buffer: <strong id="spoilage-val">10%</strong></span>
+                <span id="effective-cost-text">Effective Cost: ₹99.00</span>
+              </div>
+              <input type="range" id="spoilage-slider" min="0" max="25" value="10" class="w-full h-1.5 bg-amber-200 rounded-lg appearance-none cursor-pointer" oninput="updatePricingCalculations()">
+              <p class="text-[11px] text-amber-800 leading-relaxed">
+                <i data-lucide="info" class="w-3.5 h-3.5 inline mr-1"></i>
+                Fresh produce loses 5-15% weight or quality during transport and daytime heat. Adjusting your spoilage buffer protects your daily livelihood.
+              </p>
+            </div>
+          </div>
+
+          <!-- Suggested Retail Recommendation -->
+          <div class="card-glass rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+            <h3 class="font-bold text-slate-900 text-sm">Recommended Retail Strategy</h3>
+            
+            <div class="p-4 bg-indigo-50/70 border border-indigo-200 rounded-xl text-center space-y-1">
+              <span class="text-xs uppercase font-semibold text-indigo-700">Target Retail Price</span>
+              <p id="recommended-retail-price" class="text-3xl font-extrabold text-indigo-900">₹125.00</p>
+              <p id="retail-range-text" class="text-xs text-indigo-600 font-medium">₹120 - ₹135 / Kg</p>
+            </div>
+
+            <div class="space-y-2 text-xs">
+              <div class="flex justify-between py-1 border-b border-slate-100">
+                <span class="text-slate-500">Net Profit Margin:</span>
+                <span id="net-margin-val" class="font-bold text-emerald-600">26.0%</span>
+              </div>
+              <div class="flex justify-between py-1 border-b border-slate-100">
+                <span class="text-slate-500">Est. Profit / Unit:</span>
+                <span id="net-profit-unit" class="font-bold text-slate-800">₹26.00</span>
+              </div>
+              <div class="flex justify-between py-1">
+                <span class="text-slate-500">Evening Clearance:</span>
+                <span id="evening-price-val" class="font-bold text-amber-600">₹104.00</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: UPI QR & PRINTABLE STANDEE STUDIO -->
+      <div id="tab-content-marketing" class="hidden space-y-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Printable Standee & Sticker Preview -->
+          <div class="card-glass rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col items-center text-center space-y-4" id="printable-standee-box">
+            <div class="flex items-center justify-between w-full border-b border-slate-100 pb-3">
+              <span class="text-[10px] font-bold tracking-widest uppercase text-blue-600 bg-blue-50 px-2.5 py-0.5 rounded-full">PM SVANIDHI CASHBACK ENABLED</span>
+              <div class="flex items-center space-x-2">
+                <button onclick="openEditScannerModal()" class="text-xs px-2.5 py-1.5 bg-blue-50 text-blue-700 font-semibold rounded-xl hover:bg-blue-100 border border-blue-200 transition flex items-center gap-1">
+                  <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                  <span>Edit Scanner</span>
+                </button>
+                <button onclick="printStandee()" class="text-xs px-3 py-1.5 bg-slate-900 text-white font-semibold rounded-xl hover:bg-slate-800 transition flex items-center gap-1 shadow-sm">
+                  <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                  <span id="btn-print-text">🖨️ Print Standee</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="w-full max-w-sm p-6 bg-white border-2 border-indigo-600 rounded-2xl shadow-lg space-y-3 relative">
+              <div class="flex items-center justify-center space-x-2">
+                <span class="text-lg">🇮🇳</span>
+                <h3 id="qr-vendor-title" class="font-extrabold text-xl text-slate-900">Ramesh Fruit Corner</h3>
+              </div>
+              <p class="text-xs text-indigo-700 font-semibold">Accepted via Google Pay • PhonePe • Paytm • BHIM</p>
+              
+              <div class="p-3 bg-white border border-slate-300 rounded-xl shadow-inner w-max mx-auto relative group">
+                <img id="qr-image-display" src="" alt="UPI QR Code" class="w-44 h-44 mx-auto object-contain">
+              </div>
+
+              <div class="flex items-center justify-center space-x-2">
+                <p id="qr-vpa-text" class="text-xs font-mono font-bold text-slate-800">ramesh.fruits@upi</p>
+                <button onclick="deleteCustomScanner()" class="text-slate-400 hover:text-red-500 text-xs" title="Reset / Delete Scanner"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+              </div>
+
+              <div class="text-[10px] bg-emerald-50 text-emerald-800 p-2 rounded-lg font-medium border border-emerald-200">
+                ⭐ Scan & Pay: Eligible for PM SVANidhi ₹100/mo Digital Cashback
+              </div>
+            </div>
+          </div>
+
+          <!-- Multilingual WhatsApp Broadcast Creator & Scanner Uploader -->
+          <div class="space-y-4">
+            <!-- Custom Scanner Upload Card -->
+            <div class="card-glass rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="font-bold text-slate-900 text-sm flex items-center gap-1.5">
+                  <i data-lucide="scan" class="w-4 h-4 text-blue-600"></i>
+                  <span>Custom Scanner & Photo Upload</span>
+                </h3>
+                <span class="text-[10px] bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-md font-semibold">QR Manager</span>
+              </div>
+              <p class="text-xs text-slate-500">Upload an existing merchant scanner photo or update your UPI VPA address anytime.</p>
+              
+              <div class="flex flex-wrap items-center gap-2 pt-1">
+                <label class="cursor-pointer px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-sm transition">
+                  <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                  <span>Upload QR Photo</span>
+                  <input type="file" id="scanner-file-input" accept="image/*" class="hidden" onchange="handleScannerUpload(event)">
+                </label>
+                <button onclick="openEditScannerModal()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold border border-slate-200 transition">
+                  Change UPI ID
+                </button>
+                <button onclick="deleteCustomScanner()" class="px-3 py-1.5 bg-red-50 hover:bg-red-100 text-red-600 rounded-xl text-xs font-semibold border border-red-200 transition">
+                  Reset Scanner
+                </button>
+              </div>
+            </div>
+
+            <!-- WhatsApp Broadcast Card -->
+            <div class="card-glass rounded-2xl p-5 border border-slate-200 shadow-sm space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="font-bold text-slate-900 text-sm flex items-center gap-1.5">
+                  <i data-lucide="message-square" class="w-4 h-4 text-emerald-600"></i>
+                  <span>Vernacular WhatsApp Broadcast Flyer</span>
+                </h3>
+                <button onclick="copyPromoText()" class="text-xs px-2.5 py-1 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded-lg font-semibold border border-emerald-200 transition">Copy Message</button>
+              </div>
+
+              <div class="p-4 bg-emerald-50/50 border border-emerald-200/80 rounded-xl space-y-2">
+                <h4 id="promo-headline" class="font-bold text-sm text-emerald-950"></h4>
+                <p id="promo-body" class="text-xs text-emerald-900 whitespace-pre-line leading-relaxed font-sans"></p>
+                <p id="promo-hashtags" class="text-[11px] text-emerald-700 font-medium"></p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 5: PM SVANIDHI SCHEME NAVIGATOR -->
+      <div id="tab-content-schemes" class="hidden space-y-4">
+        <div class="card-glass rounded-2xl p-6 border border-slate-200 shadow-sm space-y-6">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-2 border-b border-slate-100 pb-4">
+            <div>
+              <h3 class="text-lg font-bold text-slate-900">PM SVANidhi Micro-Credit Scheme Navigator</h3>
+              <p class="text-xs text-slate-500">Ministry of Housing and Urban Affairs (MoHUA) Collateral-Free Lending Pathway</p>
+            </div>
+            <a href="https://pmsvanidhi.mohua.gov.in" target="_blank" class="text-xs px-3 py-1.5 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition flex items-center gap-1 w-max">
+              <span>Official Portal</span>
+              <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+            </a>
+          </div>
+
+          <!-- Tranche Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-1">
+              <span class="text-[10px] font-bold text-blue-600 uppercase">TRANCHE 1</span>
+              <h4 class="text-xl font-extrabold text-slate-900">₹10,000</h4>
+              <p class="text-xs text-slate-500">Tenure: 12 Months • Zero Collateral</p>
+              <div class="text-[11px] text-emerald-600 font-semibold pt-1">✓ 7% Interest Subsidy</div>
+            </div>
+            <div class="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-1">
+              <span class="text-[10px] font-bold text-blue-600 uppercase">TRANCHE 2</span>
+              <h4 class="text-xl font-extrabold text-slate-900">₹20,000</h4>
+              <p class="text-xs text-slate-500">Tenure: 18 Months • On Time Repayment</p>
+              <div class="text-[11px] text-emerald-600 font-semibold pt-1">✓ Business Expansion</div>
+            </div>
+            <div class="p-4 bg-slate-50 rounded-xl border border-slate-200 space-y-1">
+              <span class="text-[10px] font-bold text-blue-600 uppercase">TRANCHE 3</span>
+              <h4 class="text-xl font-extrabold text-slate-900">₹50,000</h4>
+              <p class="text-xs text-slate-500">Tenure: 36 Months • Scale-up Credit</p>
+              <div class="text-[11px] text-emerald-600 font-semibold pt-1">✓ Full Modernization</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 6: GEO VENDING ZONES MAP (Leaflet.js) -->
+      <div id="tab-content-map" class="hidden space-y-4">
+        <div class="card-glass rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div>
+              <h3 class="text-lg font-bold text-slate-900">Town Vending Committee (TVC) Statutory Vending Zones</h3>
+              <p class="text-xs text-slate-500">Protections under Section 3 of Street Vendors Act 2014</p>
+            </div>
+            <div class="flex items-center space-x-2 text-xs">
+              <span class="flex items-center gap-1 font-semibold text-emerald-600"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Approved Zone</span>
+              <span class="flex items-center gap-1 font-semibold text-amber-600"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Timed Zone</span>
+              <span class="flex items-center gap-1 font-semibold text-red-600"><span class="w-2.5 h-2.5 rounded-full bg-red-500"></span> No-Vending</span>
+            </div>
+          </div>
+
+          <div id="vending-map-container" class="h-96 w-full rounded-xl border border-slate-300 z-10"></div>
+        </div>
+      </div>
+
+      <!-- TAB 7: DAILY PROFIT LEDGER & MICRO-ACCOUNTING -->
+      <div id="tab-content-ledger" class="hidden space-y-4">
+        <div class="card-glass rounded-2xl p-6 border border-slate-200 shadow-sm space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-100 pb-4 gap-3">
+            <div>
+              <h3 class="text-lg font-bold text-slate-900">Daily Business Ledger & Profit Calculator</h3>
+              <p class="text-xs text-slate-500">Track daily wholesale cost, customer revenue, and spoilage losses. Exports proof of income for PM SVANidhi bank loan appraisals.</p>
+            </div>
+            <button onclick="openRecordSaleModal()" class="px-3 py-1.5 text-xs bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-semibold flex items-center gap-1 shadow-sm transition">
+              <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+              <span>+ Record Daily Entry</span>
+            </button>
+          </div>
+
+          <!-- Ledger Table -->
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-slate-100 text-slate-600 font-bold uppercase">
+                <tr>
+                  <th class="p-3 rounded-l-xl">Date</th>
+                  <th class="p-3">Wholesale Cost</th>
+                  <th class="p-3">Sales Revenue</th>
+                  <th class="p-3">Spoilage Loss</th>
+                  <th class="p-3 text-right rounded-r-xl">Net Profit</th>
+                </tr>
+              </thead>
+              <tbody id="ledger-table-body" class="divide-y divide-slate-100 font-medium">
+                <!-- Dynamically populated -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- MODAL: ADD NEW PRODUCT (With Photo Library & File Upload) -->
+  <div id="modal-add-product" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">
+          <i data-lucide="camera" class="w-4 h-4 text-emerald-600"></i>
+          <span>Add Product with Photo</span>
+        </h3>
+        <button onclick="closeAddProductModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <div class="space-y-4 text-xs">
+        <div>
+          <label class="block font-semibold text-slate-600 uppercase mb-1">Product / Item Name</label>
+          <input id="new-item-name" type="text" placeholder="e.g. Kashmiri Apple, Red Tomato, Yelakki Banana" class="w-full p-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-600 uppercase mb-1">Price (₹)</label>
+            <input id="new-item-price" type="number" placeholder="120" class="w-full p-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 uppercase mb-1">Unit</label>
+            <select id="new-item-unit" class="w-full p-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none bg-white">
+              <option value="Kg">Kg</option>
+              <option value="Dozen">Dozen</option>
+              <option value="Piece">Piece / Unit</option>
+              <option value="Plate">Plate / Portion</option>
+              <option value="Bunch">Bunch</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Photo Selector: Presets + File Upload -->
+        <div class="space-y-2">
+          <label class="block font-semibold text-slate-600 uppercase">Product Photo</label>
+          
+          <!-- Image Preview -->
+          <div class="flex items-center space-x-3 p-3 bg-slate-50 border border-slate-200 rounded-xl">
+            <img id="product-preview-img" src="https://images.unsplash.com/photo-1560806887-1e4cd0b6cbd6?auto=format&fit=crop&w=300&q=80" alt="Preview" class="w-14 h-14 rounded-lg object-cover border border-slate-300">
+            <div class="flex-1">
+              <label class="cursor-pointer inline-flex items-center gap-1 px-3 py-1.5 bg-white border border-slate-300 hover:bg-slate-100 rounded-lg text-xs font-semibold text-slate-700 shadow-xs">
+                <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                <span>Upload From Device / Camera</span>
+                <input type="file" id="product-file-input" accept="image/*" class="hidden" onchange="handleProductImageUpload(event)">
+              </label>
+              <p class="text-[10px] text-slate-400 mt-1">Or choose a quick preset below:</p>
+            </div>
+          </div>
+
+          <!-- Quick Vegetable / Fruit Photo Presets -->
+          <div class="grid grid-cols-4 sm:grid-cols-6 gap-2 pt-1">
+            <button type="button" onclick="selectProductPresetPhoto('apple')" class="p-1.5 bg-slate-50 hover:bg-emerald-50 rounded-lg border border-slate-200 text-center text-[10px] flex flex-col items-center gap-0.5">
+              <span>🍎</span><span>Apple</span>
+            </button>
+            <button type="button" onclick="selectProductPresetPhoto('banana')" class="p-1.5 bg-slate-50 hover:bg-emerald-50 rounded-lg border border-slate-200 text-center text-[10px] flex flex-col items-center gap-0.5">
+              <span>🍌</span><span>Banana</span>
+            </button>
+            <button type="button" onclick="selectProductPresetPhoto('mango')" class="p-1.5 bg-slate-50 hover:bg-emerald-50 rounded-lg border border-slate-200 text-center text-[10px] flex flex-col items-center gap-0.5">
+              <span>🥭</span><span>Mango</span>
+            </button>
+            <button type="button" onclick="selectProductPresetPhoto('orange')" class="p-1.5 bg-slate-50 hover:bg-emerald-50 rounded-lg border border-slate-200 text-center text-[10px] flex flex-col items-center gap-0.5">
+              <span>🍊</span><span>Orange</span>
+            </button>
+            <button type="button" onclick="selectProductPresetPhoto('tomato')" class="p-1.5 bg-slate-50 hover:bg-emerald-50 rounded-lg border border-slate-200 text-center text-[10px] flex flex-col items-center gap-0.5">
+              <span>🍅</span><span>Tomato</span>
+            </button>
+            <button type="button" onclick="selectProductPresetPhoto('onion')" class="p-1.5 bg-slate-50 hover:bg-emerald-50 rounded-lg border border-slate-200 text-center text-[10px] flex flex-col items-center gap-0.5">
+              <span>🧅</span><span>Onion</span>
+            </button>
+            <button type="button" onclick="selectProductPresetPhoto('potato')" class="p-1.5 bg-slate-50 hover:bg-emerald-50 rounded-lg border border-slate-200 text-center text-[10px] flex flex-col items-center gap-0.5">
+              <span>🥔</span><span>Potato</span>
+            </button>
+            <button type="button" onclick="selectProductPresetPhoto('lemon')" class="p-1.5 bg-slate-50 hover:bg-emerald-50 rounded-lg border border-slate-200 text-center text-[10px] flex flex-col items-center gap-0.5">
+              <span>🍋</span><span>Lemon</span>
+            </button>
+            <button type="button" onclick="selectProductPresetPhoto('flower')" class="p-1.5 bg-slate-50 hover:bg-emerald-50 rounded-lg border border-slate-200 text-center text-[10px] flex flex-col items-center gap-0.5">
+              <span>🌸</span><span>Flowers</span>
+            </button>
+            <button type="button" onclick="selectProductPresetPhoto('chai')" class="p-1.5 bg-slate-50 hover:bg-emerald-50 rounded-lg border border-slate-200 text-center text-[10px] flex flex-col items-center gap-0.5">
+              <span>☕</span><span>Chai/Tea</span>
+            </button>
+            <button type="button" onclick="selectProductPresetPhoto('chaat')" class="p-1.5 bg-slate-50 hover:bg-emerald-50 rounded-lg border border-slate-200 text-center text-[10px] flex flex-col items-center gap-0.5">
+              <span>🥘</span><span>Chaat/Food</span>
+            </button>
+            <button type="button" onclick="selectProductPresetPhoto('veggies')" class="p-1.5 bg-slate-50 hover:bg-emerald-50 rounded-lg border border-slate-200 text-center text-[10px] flex flex-col items-center gap-0.5">
+              <span>🥦</span><span>Greens</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex justify-end space-x-2 pt-3 border-t border-slate-100">
+        <button onclick="closeAddProductModal()" class="px-4 py-2 text-xs text-slate-600 hover:bg-slate-100 rounded-xl font-semibold">Cancel</button>
+        <button onclick="submitNewProduct()" class="px-4 py-2 text-xs bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-semibold shadow-sm">Save to Store</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: EDIT SCANNER / UPI VPA -->
+  <div id="modal-edit-scanner" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">
+          <i data-lucide="edit-3" class="w-4 h-4 text-blue-600"></i>
+          <span>Edit Merchant UPI Scanner</span>
+        </h3>
+        <button onclick="closeEditScannerModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold text-slate-600 uppercase mb-1">Merchant / Stall Name on Standee</label>
+          <input id="edit-scanner-name" type="text" class="w-full p-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-600 uppercase mb-1">UPI VPA Address</label>
+          <input id="edit-scanner-vpa" type="text" placeholder="e.g. ramesh.patil@okhdfcbank or 9823012345@upi" class="w-full p-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none font-mono">
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-600 uppercase mb-1">Fixed Default Amount (Optional, ₹)</label>
+          <input id="edit-scanner-amount" type="number" placeholder="Leave empty for customer-entered amount" class="w-full p-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-none">
+        </div>
+      </div>
+      <div class="flex justify-end space-x-2 pt-2 border-t border-slate-100">
+        <button onclick="closeEditScannerModal()" class="px-4 py-2 text-xs text-slate-600 hover:bg-slate-100 rounded-xl font-semibold">Cancel</button>
+        <button onclick="saveScannerChanges()" class="px-4 py-2 text-xs bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold shadow-sm">Update Standee QR</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD NEW VENDOR -->
+  <div id="modal-add-vendor" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="font-bold text-slate-900 text-base">Onboard New Street Stall / Vendor</h3>
+        <button onclick="closeAddVendorModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-600 uppercase mb-1">Stall / Business Name</label>
+            <input id="new-vendor-name" type="text" placeholder="e.g. Ganpati Tea Stall" class="w-full p-2.5 border border-slate-300 rounded-xl">
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 uppercase mb-1">Owner Name</label>
+            <input id="new-vendor-owner" type="text" placeholder="e.g. Ganesh Shinde" class="w-full p-2.5 border border-slate-300 rounded-xl">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-600 uppercase mb-1">Commodity / Products</label>
+            <input id="new-vendor-commodity" type="text" placeholder="e.g. Chai & Snacks" class="w-full p-2.5 border border-slate-300 rounded-xl">
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 uppercase mb-1">Category</label>
+            <select id="new-vendor-category" class="w-full p-2.5 border border-slate-300 rounded-xl bg-white">
+              <option value="Fresh Fruits">Fresh Fruits</option>
+              <option value="Fresh Vegetables">Fresh Vegetables</option>
+              <option value="Street Food & Snacks">Street Food & Snacks</option>
+              <option value="Flowers & Puja Items">Flowers & Puja Items</option>
+              <option value="Apparel & Accessories">Apparel & Accessories</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-600 uppercase mb-1">Location / Market Address</label>
+          <input id="new-vendor-location" type="text" placeholder="e.g. Station Road, Dadar, Mumbai" class="w-full p-2.5 border border-slate-300 rounded-xl">
+        </div>
+      </div>
+      <div class="flex justify-end space-x-2 pt-2 border-t border-slate-100">
+        <button onclick="closeAddVendorModal()" class="px-4 py-2 text-xs text-slate-600 hover:bg-slate-100 rounded-xl font-semibold">Cancel</button>
+        <button onclick="submitNewVendor()" class="px-4 py-2 text-xs bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold shadow-sm">Onboard Stall</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: RECORD DAILY SALE -->
+  <div id="modal-record-sale" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="font-bold text-slate-900 text-base">Record Daily Ledger Entry</h3>
+        <button onclick="closeRecordSaleModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block font-semibold text-slate-600 uppercase mb-1">Date</label>
+          <input id="ledger-date" type="date" class="w-full p-2.5 border border-slate-300 rounded-xl">
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-600 uppercase mb-1">Morning Wholesale Purchase Cost (₹)</label>
+          <input id="ledger-cost" type="number" placeholder="2500" class="w-full p-2.5 border border-slate-300 rounded-xl">
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-600 uppercase mb-1">Total Sales Revenue (Cash + UPI) (₹)</label>
+          <input id="ledger-revenue" type="number" placeholder="3800" class="w-full p-2.5 border border-slate-300 rounded-xl">
+        </div>
+        <div>
+          <label class="block font-semibold text-slate-600 uppercase mb-1">Spoilage / Waste Loss (₹)</label>
+          <input id="ledger-spoilage" type="number" placeholder="150" class="w-full p-2.5 border border-slate-300 rounded-xl">
+        </div>
+      </div>
+      <div class="flex justify-end space-x-2 pt-2 border-t border-slate-100">
+        <button onclick="closeRecordSaleModal()" class="px-4 py-2 text-xs text-slate-600 hover:bg-slate-100 rounded-xl font-semibold">Cancel</button>
+        <button onclick="submitLedgerEntry()" class="px-4 py-2 text-xs bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-semibold shadow-sm">Save Entry</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="bg-slate-900 text-slate-400 py-6 mt-12 border-t border-slate-800 text-xs text-center">
+    <div class="max-w-7xl mx-auto px-4 space-y-2">
+      <p>VyapaarAI • IBM AICTE Internship 2026 • Problem Statement No. 29</p>
+      <p class="text-slate-500">Powered by IBM Granite Models (ibm/granite-3-8b-instruct) via IBM watsonx.ai Foundation APIs.</p>
+    </div>
+  </footer>
+
+  <!-- App Scripts -->
+  <script src="/static/js/translations.js"></script>
+  <script src="/static/js/voice.js"></script>
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
