@@ -1,157 +1,76 @@
-# VyapaarAI (HawkWise) 🛒🚀
-### Autonomous Street Vendor Digitalization & Micro-Credit Agent
-**IBM SkillsBuild for University Engagements & AICTE Internship 2026**  
-**Problem Statement No. 29: Street Vendor Digitalization Agent**  
-**Primary Engine:** IBM Granite (`ibm/granite-3-8b-instruct`) on IBM watsonx.ai / IBM Cloud Lite
+# VyapaarAI (HawkWise)
 
----
+VyapaarAI is a multilingual assistant for Indian street vendors. A vendor can compare sample wholesale prices, plan a retail price that accounts for spoilage, manage stock, record sales and prepare a digital storefront.
 
-## 📌 Executive Summary
-India's informal retail sector comprises over 10 million street vendors and hawkers. While UPI adoption is ubiquitous, vendors still face:
-1. **Digital Invisibility:** Exclusion from Google Maps, OpenStreetMap, and Open Network for Digital Commerce (ONDC) buyer apps.
-2. **Asymmetric Market Intelligence:** Vulnerability to volatile wholesale Mandi pricing without spoilage calculations.
-3. **Scheme Underutilization:** Inability to claim collateral-free micro-credit loans under the **PM SVANidhi** scheme due to complex KYC paperwork.
-4. **Vernacular & Literacy Barriers:** Inability to navigate English-heavy enterprise software.
+Built independently by [Pranet Pallati](https://github.com/Pranet20) for IBM AICTE problem statement 29.
 
-**VyapaarAI** solves this by acting as an autonomous, voice-driven **Agentic Business Partner** powered by **IBM Granite Foundation Models** on **IBM watsonx.ai**.
+## Try a vendor workflow
 
----
+1. Open the dashboard and choose a vendor. Ask how to price apples in Pune.
+2. Compare the wholesale benchmark with the suggested selling price. The pricing tool reads bundled sample markets from [mandi_sample_data.json](data/mandi_sample_data.json). Check current local rates before pricing real stock.
+3. Review the generated plan and the cited passages from the bundled policy documents. Confirm current eligibility with the relevant authority.
+4. Preview a catalog, a WhatsApp promotion and a UPI QR code. Catalog generation does not publish a listing to ONDC. Verify the payment details independently.
+5. Use a disposable copy of the project to try inventory or ledger edits. The app saves changes in data/vendors.json.
 
-## 🏗️ System Architecture
+## Architecture
 
-```
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                 VENDORS & HAWKERS (Vernacular Voice / Web UI)               │
-│               Hindi / Marathi / Tamil / Telugu / Bengali / English          │
-└──────────────────────────────────────┬──────────────────────────────────────┘
-                                       │ Web Speech API / REST
-┌──────────────────────────────────────▼──────────────────────────────────────┐
-│                    VyapaarAI FastAPI Orchestrator Core                      │
-│   ┌─────────────────────────────────────────────────────────────────────┐   │
-│   │              IBM watsonx.ai Orchestrator (IBM Granite)              │   │
-│   │                         Intent Router Node                          │   │
-│   └──────┬──────────────┬──────────────┬───────────────┬────────────────┘   │
-│          │              │              │               │                    │
-│          ▼              ▼              ▼               ▼                    │
-│   [Scheme RAG]   [Catalog & ONDC]  [Mandi Intel]  [QR & Marketing]          │
-│   • PM SVANidhi   • Schema.org/    • APMC Mandi    • UPI QR Generator       │
-│   • Street Vendor   Store JSON-LD    modal rates   • WhatsApp Broadcast     │
-│     Act 2014      • Perishable     • Margin &        Creatives              │
-│   • FSSAI Petty     Item flags       spoilage math • Printable Flyers       │
-│     Vendor rules  • Voice-to-SKU   • Weather advice                         │
-└──────────┬──────────────┴──────────────┴───────────────┴────────────────────┘
-           │
-           ▼
-┌─────────────────────────────────────────────────────────────────────────────┐
-│  Vector Knowledge Base (In-Memory / ChromaDB Embedding Cache)               │
-│  • Official PM SVANidhi Gazette & Circulars                                 │
-│  • Ministry of Housing and Urban Affairs (MoHUA) Guidelines                 │
-│  • FSSAI Street Food Vendor Hygiene Code (Schedule 4)                       │
-└─────────────────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TD
+    UI[HTML and JavaScript dashboard] --> API[FastAPI]
+    API --> Store[Vendor JSON store]
+    API --> Agent[Python agent router]
+    Agent --> Rates[Sample mandi pricing]
+    Agent --> Retrieval[Local policy text retrieval]
+    Agent --> Tools[Catalog, promotion and QR tools]
+    Agent --> Engine[Inference adapter]
+    Engine --> IBM[IBM Granite on watsonx.ai]
+    Engine --> Demo[Optional local simulator]
 ```
 
----
+The router coordinates the tools and retrieves relevant text using local term vectors. The cloud adapter sends the assembled prompt to watsonx.ai when configured. Use fictional vendor details for demonstrations. The local simulator returns programmed responses without running model weights.
 
-## 🌟 Key Features
+## Run locally
 
-- 🎙️ **Voice-First Vernacular Interface:** Speak naturally in colloquial Hindi, Marathi, Tamil, Telugu, or English.
-- 🤖 **IBM Granite 3-8B Agentic Engine:** Multi-tool reasoning synthesizing hyper-local discovery, micro-credit schemes, and pricing roadmaps.
-- 📈 **Real-Time Mandi Spot Rates & Spoilage Margin Advisor:** Real-time APMC wholesale price lookup with customizable waste/spoilage buffers (5-25%) and evening clearance pricing.
-- 📜 **Zero-Hallucination PM SVANidhi RAG Navigator:** Step-by-step checklist for Tranche 1 (₹10,000), Tranche 2 (₹20,000), and Tranche 3 (₹50,000) collateral-free loans with 7% interest subsidy.
-- 🌐 **ONDC & Schema.org Catalog Compiler:** Compiles voice-transcribed inventory into standardized JSON-LD micro-merchant catalogs.
-- 💳 **Dynamic UPI QR & WhatsApp Marketing Studio:** Instant NPCI UPI QR code generation linked to PM SVANidhi ₹1,200/year cashback incentives and copy-paste vernacular broadcast flyers.
+Use Python 3.12 and Git. From a terminal, run
 
----
-
-## ⚡ Quickstart Guide
-
-### 1. Clone & Setup Environment
 ```bash
-git clone https://github.com/your-username/ibm-aicte-vyapaarai.git
-cd "c:\Users\Pranet\Downloads\IBM AICTE"
+git clone https://github.com/Pranet20/vyapaarai-ibm-aicte-ps29.git
+cd vyapaarai-ibm-aicte-ps29
+python -m venv .venv
 ```
 
-### 2. Install Dependencies
+Activate the environment with `source .venv/bin/activate` on macOS/Linux or `.venv\\Scripts\\Activate.ps1` in Windows PowerShell.
+
 ```bash
-pip install -r requirements.txt
-```
-
-### 3. Configure IBM watsonx.ai Credentials (Optional / Free Tier Ready)
-Edit `.env` in the root folder:
-```ini
-IBM_WATSONX_APIKEY="your-ibm-cloud-api-key"
-IBM_WATSONX_PROJECT_ID="your-watsonx-project-id"
-IBM_WATSONX_URL="https://us-south.ml.cloud.ibm.com"
-MODEL_ID="ibm/granite-3-8b-instruct"
-```
-*(Note: If no API key is supplied, VyapaarAI automatically runs in Grounded Local Runtime mode for offline demonstration and testing without breaking.)*
-
-### 4. Run Application
-```bash
-# Windows Batch
-run.bat
-
-# Or Python direct
+python -m pip install -r requirements.txt
 python start.py
 ```
-Open your browser at: **`http://127.0.0.1:8000`**
 
----
+Open the [dashboard](http://127.0.0.1:8000) or [API documentation](http://127.0.0.1:8000/docs). Keep this demo on a trusted local machine. Vendor routes have no account-level access controls.
 
-## 🧪 Automated Testing
+## Choose the inference mode
 
-Run the full pytest suite:
+For the offline demo, leave IBM credentials unset. For cloud use, copy .env.example to .env in the project root and configure IBM_WATSONX_APIKEY, IBM_WATSONX_PROJECT_ID, IBM_WATSONX_URL and MODEL_ID for your IBM project. Keep .env private and restart the server after changes.
+
+| Setting | Behavior |
+| --- | --- |
+| ENABLE_OFFLINE_SIMULATION=true (default) | Use the local simulator when credentials are missing, initialization fails or inference fails. |
+| ENABLE_OFFLINE_SIMULATION=false | Return HTTP 503 for analysis when cloud inference is unavailable. |
+| HOST, PORT, DEBUG | Configure the local server address, port and reload behavior. |
+
+The dashboard labels each successful analysis as live or simulated. GET /api/health reports the inference mode, vendor count, market count and indexed chunks. Cloud mode reflects client initialization and the last inference outcome. Health checks do not spend tokens or verify current IBM availability. A failed request can recover on the next cloud call. After initialization failure, check configuration and restart.
+
+## Storage and recovery
+
+The store locks each read-modify-write operation across cooperating processes on one host, flushes a temporary file and replaces the original atomically. Keep the JSON file on local storage and back it up before editing. A missing, unreadable or malformed file returns HTTP 503. Restore a verified backup before retrying. Unknown vendors and products return HTTP 404.
+
+The repository retains historical sample and test entries. Automated tests use temporary stores and disable live IBM credentials. The file store is intended for a local demo. Multi-host deployments need shared transactional storage.
+
+## Tests
+
 ```bash
-pytest tests/ -v
+python -m pytest -q
+git diff --exit-code -- data/vendors.json
 ```
 
----
-
-## 📊 Evaluation & Compliance Framework
-
-| Metric | Measurement Target | Validation Framework |
-| :--- | :--- | :--- |
-| **Faithfulness / Grounding** | `> 0.95` (Zero scheme fabrication) | RAG Grounding Verification |
-| **Answer Relevance** | `> 0.90` to vendor context | Cosine Similarity / Granite Eval |
-| **Token Execution Budget** | `< 800 tokens` per interaction | watsonx.ai Lite Token Meter |
-| **Cloud Lite Compliance** | 100% Free-Tier Envelope | IBM Cloud Resource Meter |
-
----
-
-## 📂 Project Structure
-```
-IBM AICTE/
-├── backend/
-│   ├── __init__.py
-│   ├── config.py              # Config & IBM watsonx.ai settings
-│   ├── ibm_granite_engine.py  # IBM Granite Foundation Model wrapper
-│   ├── rag_knowledge_base.py  # Vector knowledge base for scheme circulars
-│   ├── agent_router.py        # Multi-tool agentic orchestrator
-│   ├── tools/
-│   │   ├── mandi_tool.py      # APMC Mandi rates & spoilage math
-│   │   ├── ondc_tool.py       # ONDC Schema.org JSON-LD compiler
-│   │   ├── marketing_tool.py  # UPI QR code & WhatsApp flyer generator
-│   │   └── scheme_tool.py     # PM SVANidhi eligibility evaluator
-│   └── main.py                # FastAPI server & static router
-├── data/
-│   ├── pm_svanidhi_guidelines.txt
-│   ├── street_vendors_act_2014.txt
-│   ├── fssai_street_food_rules.txt
-│   └── mandi_sample_data.json
-├── static/
-│   ├── index.html             # Responsive Single Page Application
-│   ├── css/styles.css         # Custom styling
-│   └── js/
-│       ├── app.js             # Main frontend controller
-│       └── voice.js           # Vernacular Web Speech STT/TTS
-├── tests/
-│   ├── test_agent.py
-│   ├── test_tools.py
-│   └── test_api.py
-├── requirements.txt
-├── .env.example
-├── run.bat
-├── start.py
-├── PROJECT_REPORT.md          # Comprehensive AICTE Internship Report
-└── PRESENTATION_SLIDES.md     # Viva / Jury Presentation Deck
-```
+GitHub Actions runs the offline suite on pull requests and pushes to main. Coverage includes pricing, retrieval, vendor operations, concurrent ledger writes, storage failures, simulation policy and mocked provider recovery. Live watsonx.ai service availability requires separate verification.

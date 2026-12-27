@@ -3,7 +3,11 @@ from typing import Dict, Any, Optional
 from backend.config import settings
 
 logger = logging.getLogger("VyapaarAI.GraniteEngine")
-logging.basicConfig(level=logging.INFO)
+
+
+class InferenceUnavailable(RuntimeError):
+    pass
+
 
 class IBMGraniteEngine:
     """
@@ -14,11 +18,18 @@ class IBMGraniteEngine:
         self.is_connected = False
         self.model_inference = None
         self.active_model_id = settings.MODEL_ID
+        self.last_call_failed = False
         self._initialize_client()
+
+    @property
+    def mode(self):
+        if self.is_connected and not self.last_call_failed:
+            return "cloud"
+        return "simulation" if settings.ENABLE_OFFLINE_SIMULATION else "unavailable"
 
     def _initialize_client(self):
         if not settings.IBM_WATSONX_APIKEY or not settings.IBM_WATSONX_PROJECT_ID:
-            logger.warning("IBM watsonx.ai credentials not fully provided. Initializing Granite Local Simulator Mode.")
+            logger.warning("IBM watsonx.ai credentials not fully provided. Cloud inference unavailable.")
             self.is_connected = False
             return
 
@@ -49,7 +60,7 @@ class IBMGraniteEngine:
             self.is_connected = True
             logger.info(f"Successfully connected to IBM watsonx.ai with model: {self.active_model_id}")
         except Exception as e:
-            logger.error(f"Failed to connect to live IBM watsonx.ai service: {str(e)}. Enabling Granite Offline Fallback Simulator.")
+            logger.error("watsonx initialization failed (%s)", type(e).__name__)
             self.is_connected = False
 
     def generate(self, prompt: str, system_prompt: Optional[str] = None) -> Dict[str, Any]:
@@ -62,6 +73,9 @@ class IBMGraniteEngine:
         if self.is_connected and self.model_inference:
             try:
                 response = self.model_inference.generate_text(prompt=full_prompt)
+                if not response or not response.strip():
+                    raise ValueError("Empty inference")
+                self.last_call_failed = False
                 return {
                     "text": response.strip(),
                     "model": self.active_model_id,
@@ -69,14 +83,18 @@ class IBMGraniteEngine:
                     "status": "LIVE_INFERENCE"
                 }
             except Exception as e:
-                logger.error(f"IBM watsonx.ai execution error: {str(e)}. Falling back to Granite Local Agentic Simulator.")
+                self.last_call_failed = True
+                logger.warning("watsonx inference failed (%s)", type(e).__name__)
+
+        if not settings.ENABLE_OFFLINE_SIMULATION:
+            raise InferenceUnavailable("Cloud inference unavailable")
 
         # High-Fidelity Granite Local Engine Simulation (Structured for Demo/Testing)
         simulated_response = self._simulate_granite_reasoning(prompt, system_prompt)
         return {
             "text": simulated_response,
-            "model": f"{self.active_model_id} (Grounded Local Runtime)",
-            "engine": "IBM Granite Agentic Core",
+            "model": "local-simulator",
+            "engine": "Local simulator",
             "status": "LOCAL_SIMULATION_READY"
         }
 

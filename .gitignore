@@ -23,3 +23,7 @@ static/generated_qr/
 Thumbs.db
 .vscode/
 .idea/
+
+# Vendor store synchronization
+data/vendors.json.lock
+data/.vendors.json.*.tmp
