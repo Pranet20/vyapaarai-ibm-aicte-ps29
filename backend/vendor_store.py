@@ -1,3 +1,8 @@
+import os
+from functools import wraps
+from tempfile import NamedTemporaryFile
+
+from filelock import FileLock, Timeout
 import json
 from pathlib import Path
 from typing import Dict, Any, List, Optional
@@ -98,36 +103,75 @@ DEFAULT_VENDORS = [
     }
 ]
 
+class StorageError(RuntimeError):
+    """The vendor database could not be safely accessed."""
+
+
+class RecordNotFound(LookupError):
+    pass
+
+
+def transaction(method):
+    """Hold one cross-process lock across the entire read/modify/replace."""
+    @wraps(method)
+    def apply(self, *args, **kwargs):
+        try:
+            with FileLock(str(self.path) + ".lock", timeout=5):
+                records = self.get_all()
+                result = method(self, records, *args, **kwargs)
+                self._save_data(records)
+                return result
+        except (OSError, Timeout) as exc:
+            raise StorageError("Vendor update failed") from exc
+    return apply
+
+
 class VendorStore:
-    def __init__(self):
-        self._load_vendors()
+    def __init__(self, path=VENDOR_DATA_FILE):
+        self.path = Path(path)
 
-    def _load_vendors(self):
-        if not VENDOR_DATA_FILE.exists():
-            self._save_data(DEFAULT_VENDORS)
-            self.vendors = DEFAULT_VENDORS
-        else:
-            try:
-                with open(VENDOR_DATA_FILE, "r", encoding="utf-8") as f:
-                    self.vendors = json.load(f)
-            except Exception:
-                self.vendors = DEFAULT_VENDORS
-
-    def _save_data(self, data: List[Dict[str, Any]]):
-        VENDOR_DATA_FILE.parent.mkdir(parents=True, exist_ok=True)
-        with open(VENDOR_DATA_FILE, "w", encoding="utf-8") as f:
-            json.dump(data, f, indent=2, ensure_ascii=False)
+    def _save_data(self, records):
+        temp = NamedTemporaryFile(
+            mode="w", encoding="utf-8", dir=self.path.parent,
+            prefix=f".{self.path.name}.", suffix=".tmp", delete=False,
+        )
+        name = Path(temp.name)
+        try:
+            with temp:
+                json.dump(records, temp, indent=2, ensure_ascii=False, allow_nan=False)
+                temp.flush()
+                os.fsync(temp.fileno())
+            os.replace(name, self.path)
+        finally:
+            name.unlink(missing_ok=True)
 
     def get_all(self) -> List[Dict[str, Any]]:
-        return self.vendors
+        try:
+            with self.path.open(encoding="utf-8") as source:
+                records = json.load(source)
+        except (OSError, ValueError) as exc:
+            raise StorageError("Cannot read vendor file") from exc
+        if not isinstance(records, list) or any(
+            not isinstance(row, dict) or not isinstance(row.get("id"), str)
+            or not isinstance(row.get("items", []), list)
+            or not isinstance(row.get("ledger", []), list)
+            for row in records
+        ):
+            raise StorageError("Invalid vendor records")
+        return records
 
-    def get_by_id(self, vendor_id: str) -> Optional[Dict[str, Any]]:
-        for v in self.vendors:
-            if v["id"] == vendor_id:
-                return v
-        return self.vendors[0] if self.vendors else None
+    @staticmethod
+    def _find(records, vendor_id):
+        for record in records:
+            if record["id"] == vendor_id:
+                return record
+        raise RecordNotFound("Vendor not found")
 
-    def create(self, vendor_data: Dict[str, Any]) -> Dict[str, Any]:
+    def get_by_id(self, vendor_id: str):
+        return self._find(self.get_all(), vendor_id)
+
+    @transaction
+    def create(self, records, vendor_data: Dict[str, Any]) -> Dict[str, Any]:
         new_id = f"vendor_{uuid.uuid4().hex[:8]}"
         stall_name = vendor_data.get("name", "New Street Cart")
         new_vendor = {
@@ -156,15 +200,13 @@ class VendorStore:
             ],
             "ledger": []
         }
-        self.vendors.insert(0, new_vendor)
-        self._save_data(self.vendors)
+        records.insert(0, new_vendor)
         return new_vendor
 
-    def add_product(self, vendor_id: str, product_data: Dict[str, Any]) -> Dict[str, Any]:
-        vendor = self.get_by_id(vendor_id)
-        if not vendor:
-            raise ValueError("Vendor not found")
-        
+    @transaction
+    def add_product(self, records, vendor_id: str, product_data: Dict[str, Any]) -> Dict[str, Any]:
+        vendor = self._find(records, vendor_id)
+
         new_item = {
             "id": f"itm_{uuid.uuid4().hex[:6]}",
             "name": product_data.get("name", "New Item"),
@@ -176,33 +218,33 @@ class VendorStore:
         if "items" not in vendor:
             vendor["items"] = []
         vendor["items"].append(new_item)
-        self._save_data(self.vendors)
         return new_item
 
-    def toggle_stock(self, vendor_id: str, item_id: str) -> bool:
-        vendor = self.get_by_id(vendor_id)
-        if not vendor:
-            return False
+    @transaction
+    def toggle_stock(self, records, vendor_id: str, item_id: str) -> bool:
+        vendor = self._find(records, vendor_id)
         for itm in vendor.get("items", []):
             if itm["id"] == item_id:
                 itm["in_stock"] = not itm.get("in_stock", True)
-                self._save_data(self.vendors)
                 return itm["in_stock"]
-        return False
+        raise RecordNotFound("Product not found")
 
-    def delete_product(self, vendor_id: str, item_id: str) -> bool:
-        vendor = self.get_by_id(vendor_id)
-        if not vendor:
-            return False
-        vendor["items"] = [itm for itm in vendor.get("items", []) if itm["id"] != item_id]
-        self._save_data(self.vendors)
+    @transaction
+    def delete_product(self, records, vendor_id: str, item_id: str) -> bool:
+        vendor = self._find(records, vendor_id)
+        items = vendor.get("items", [])
+        for index, item in enumerate(items):
+            if item["id"] == item_id:
+                del items[index]
+                break
+        else:
+            raise RecordNotFound("Product not found")
         return True
 
-    def record_sale(self, vendor_id: str, ledger_entry: Dict[str, Any]) -> Dict[str, Any]:
-        vendor = self.get_by_id(vendor_id)
-        if not vendor:
-            raise ValueError("Vendor not found")
-        
+    @transaction
+    def record_sale(self, records, vendor_id: str, ledger_entry: Dict[str, Any]) -> Dict[str, Any]:
+        vendor = self._find(records, vendor_id)
+
         cost = float(ledger_entry.get("wholesale_cost", 0))
         sales = float(ledger_entry.get("sales_revenue", 0))
         spoilage = float(ledger_entry.get("spoilage_loss", 0))
@@ -218,7 +260,6 @@ class VendorStore:
         if "ledger" not in vendor:
             vendor["ledger"] = []
         vendor["ledger"].insert(0, entry)
-        self._save_data(self.vendors)
         return entry
 
 vendor_store = VendorStore()

@@ -481,7 +481,7 @@ async function executeAgentAnalysis() {
     currentAgentResponse = data;
     renderAgentResults(data);
 
-    statusBadge.innerText = "Execution Completed";
+    statusBadge.innerText = data.model_metadata?.status === "LIVE_INFERENCE" ? "IBM Granite · Live" : "Local simulation";
     statusBadge.className = "text-xs px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold";
   } catch (err) {
     console.error("Agent execution error:", err);

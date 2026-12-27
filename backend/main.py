@@ -5,7 +5,10 @@ from fastapi.responses import JSONResponse, FileResponse
 from pydantic import BaseModel, Field
 from typing import Optional, List, Dict, Any
 from pathlib import Path
-import os
+import logging
+from backend.ibm_granite_engine import InferenceUnavailable
+
+logger = logging.getLogger(__name__)
 
 from backend.config import settings
 from backend.agent_router import vyapaar_agent
@@ -31,7 +34,19 @@ app.add_middleware(
 )
 
 from backend.translations import LANGUAGES
-from backend.vendor_store import vendor_store
+from backend.vendor_store import vendor_store, StorageError, RecordNotFound
+
+
+@app.exception_handler(RecordNotFound)
+async def missing_record(request: Request, exc: RecordNotFound):
+    return JSONResponse(status_code=404, content={"detail": str(exc)})
+
+
+@app.exception_handler(StorageError)
+async def storage_failure(request: Request, exc: StorageError):
+    logger.error("Vendor storage unavailable (%s)", type(exc.__cause__ or exc).__name__)
+    return JSONResponse(status_code=503, content={"detail": "Vendor storage unavailable"})
+
 
 # -------------------------------------------------------------
 # Request / Response Schemas
@@ -100,62 +115,63 @@ class SchemeEligibilityRequest(BaseModel):
 # REST API Endpoints
 # -------------------------------------------------------------
 @app.get("/api/health")
-async def health_check():
-    return {
-        "status": "ONLINE",
+def health_check():
+    mode = vyapaar_agent.engine.mode
+    count = len(vendor_store.get_all())
+    return JSONResponse(status_code=503 if mode == "unavailable" else 200, content={
+        "inference_mode": mode,
+        "vendor_storage": "readable",
+        "status": "DEGRADED" if mode == "unavailable" else "ONLINE",
         "project": settings.PROJECT_NAME,
         "version": settings.VERSION,
         "granite_model": settings.MODEL_ID,
-        "ibm_watsonx_connected": vyapaar_agent.engine.is_connected,
+        "ibm_watsonx_connected": mode == "cloud",
         "ibm_watsonx_url": settings.IBM_WATSONX_URL,
         "rag_document_chunks": len(rag_kb.documents),
         "supported_mandis": len(mandi_tool.get_all_markets()),
         "supported_languages": list(LANGUAGES.keys()),
-        "total_active_vendors": len(vendor_store.get_all())
-    }
+        "total_active_vendors": count
+    })
 
 @app.get("/api/translations")
 async def get_translations():
     return LANGUAGES
 
 @app.get("/api/vendors")
-async def get_all_vendors():
+def get_all_vendors():
     return vendor_store.get_all()
 
 @app.get("/api/vendors/{vendor_id}")
-async def get_vendor(vendor_id: str):
-    v = vendor_store.get_by_id(vendor_id)
-    if not v:
-        raise HTTPException(status_code=404, detail="Vendor not found")
-    return v
+def get_vendor(vendor_id: str):
+    return vendor_store.get_by_id(vendor_id)
 
 @app.post("/api/vendors")
-async def create_vendor(req: CreateVendorRequest):
+def create_vendor(req: CreateVendorRequest):
     return vendor_store.create(req.model_dump())
 
 @app.post("/api/vendors/{vendor_id}/products")
-async def add_vendor_product(vendor_id: str, req: AddProductRequest):
+def add_vendor_product(vendor_id: str, req: AddProductRequest):
     try:
         return vendor_store.add_product(vendor_id, req.model_dump())
-    except ValueError as e:
-        raise HTTPException(status_code=404, detail=str(e))
+    except ValueError:
+        raise HTTPException(422, "Invalid numeric value") from None
 
 @app.post("/api/vendors/{vendor_id}/products/{item_id}/toggle")
-async def toggle_product_stock(vendor_id: str, item_id: str):
+def toggle_product_stock(vendor_id: str, item_id: str):
     success = vendor_store.toggle_stock(vendor_id, item_id)
     return {"success": True, "in_stock": success}
 
 @app.delete("/api/vendors/{vendor_id}/products/{item_id}")
-async def delete_vendor_product(vendor_id: str, item_id: str):
+def delete_vendor_product(vendor_id: str, item_id: str):
     success = vendor_store.delete_product(vendor_id, item_id)
     return {"success": success}
 
 @app.post("/api/vendors/{vendor_id}/ledger")
-async def record_vendor_sale(vendor_id: str, req: LedgerEntryRequest):
+def record_vendor_sale(vendor_id: str, req: LedgerEntryRequest):
     try:
         return vendor_store.record_sale(vendor_id, req.model_dump())
-    except ValueError as e:
-        raise HTTPException(status_code=404, detail=str(e))
+    except ValueError:
+        raise HTTPException(422, "Invalid numeric value") from None
 
 @app.get("/api/zones")
 async def get_vending_zones():
@@ -169,7 +185,7 @@ async def get_vending_zones():
     ]
 
 @app.post("/api/analyze")
-async def analyze_vendor_query(req: VendorQueryRequest):
+def analyze_vendor_query(req: VendorQueryRequest):
     """
     Main Agentic Route: Analyzes vendor inquiry, calls tools, queries RAG,
     and runs IBM Granite LLM inference.
@@ -184,8 +200,11 @@ async def analyze_vendor_query(req: VendorQueryRequest):
             upi_id=req.upi_id or "vendor@upi"
         )
         return JSONResponse(content=result)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    except InferenceUnavailable:
+        raise HTTPException(503, "Cloud inference unavailable and simulation disabled") from None
+    except Exception as exc:
+        logger.error("Analysis failed (%s)", type(exc).__name__)
+        raise HTTPException(500, "Analysis failed") from None
 
 @app.get("/api/mandi/markets")
 async def get_mandi_markets():
