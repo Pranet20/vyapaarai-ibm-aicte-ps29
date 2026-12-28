@@ -96,3 +96,11 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
 }
+
+#ledger-save:disabled { cursor: wait; opacity: .65; }
+#modal-record-sale > div { max-height: 90dvh; overflow-y: auto; }
+#modal-record-sale :is(input,button):focus-visible { outline: 3px solid #4f46e5; outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes ledger-open { from { opacity: .4; transform: translateY(6px); } }
+  #modal-record-sale:not(.hidden) > div { animation: ledger-open .18s ease-out; }
+}

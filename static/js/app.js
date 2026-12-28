@@ -748,26 +748,41 @@ function openRecordSaleModal() { document.getElementById("modal-record-sale").cl
 function closeRecordSaleModal() { document.getElementById("modal-record-sale").classList.add("hidden"); }
 
 async function submitLedgerEntry() {
+  const save = document.getElementById("ledger-save");
+  if (save.disabled) return;
+  const feedback = document.getElementById("ledger-feedback");
   const date = document.getElementById("ledger-date").value || "Today";
-  const cost = parseFloat(document.getElementById("ledger-cost").value || 0);
-  const revenue = parseFloat(document.getElementById("ledger-revenue").value || 0);
-  const spoilage = parseFloat(document.getElementById("ledger-spoilage").value || 0);
+  const fields = ["cost", "revenue", "spoilage"].map(key => document.getElementById("ledger-" + key));
+  const amounts = fields.map(input => Number(input.value));
+  if (fields.every(input => input.value === "") ||
+      fields.some((input, i) => !input.validity.valid || !Number.isFinite(amounts[i]) || amounts[i] < 0)) {
+    feedback.textContent = "Enter at least one amount. Use zero or a positive number.";
+    return;
+  }
 
+  const vendorId = activeVendorId;
+  const label = save.textContent;
+  save.disabled = true;
+  save.textContent = "Saving…";
+  feedback.textContent = "";
   try {
-    const res = await fetch(`/api/vendors/${activeVendorId}/ledger`, {
+    const res = await fetch(`/api/vendors/${vendorId}/ledger`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ date, wholesale_cost: cost, sales_revenue: revenue, spoilage_loss: spoilage })
+      body: JSON.stringify({ date, wholesale_cost: amounts[0], sales_revenue: amounts[1], spoilage_loss: amounts[2] })
     });
-    if (res.ok) {
-      closeRecordSaleModal();
-      document.getElementById("ledger-cost").value = "";
-      document.getElementById("ledger-revenue").value = "";
-      document.getElementById("ledger-spoilage").value = "";
-      await loadAllVendors();
+    if (!res.ok) {
+      feedback.textContent = "Could not save. Check the vendor and amounts.";
+      return;
     }
-  } catch (e) {
-    console.error(e);
+    closeRecordSaleModal();
+    fields.forEach(input => { input.value = ""; });
+    await loadAllVendors();
+  } catch {
+    feedback.textContent = "Save status unknown. Check the ledger before retrying.";
+  } finally {
+    save.disabled = false;
+    save.textContent = label;
   }
 }
 

@@ -802,20 +802,21 @@
         </div>
         <div>
           <label class="block font-semibold text-slate-600 uppercase mb-1">Morning Wholesale Purchase Cost (₹)</label>
-          <input id="ledger-cost" type="number" placeholder="2500" class="w-full p-2.5 border border-slate-300 rounded-xl">
+          <input id="ledger-cost" type="number" min="0" step="any" inputmode="decimal" placeholder="2500" class="w-full p-2.5 border border-slate-300 rounded-xl">
         </div>
         <div>
           <label class="block font-semibold text-slate-600 uppercase mb-1">Total Sales Revenue (Cash + UPI) (₹)</label>
-          <input id="ledger-revenue" type="number" placeholder="3800" class="w-full p-2.5 border border-slate-300 rounded-xl">
+          <input id="ledger-revenue" type="number" min="0" step="any" inputmode="decimal" placeholder="3800" class="w-full p-2.5 border border-slate-300 rounded-xl">
         </div>
         <div>
           <label class="block font-semibold text-slate-600 uppercase mb-1">Spoilage / Waste Loss (₹)</label>
-          <input id="ledger-spoilage" type="number" placeholder="150" class="w-full p-2.5 border border-slate-300 rounded-xl">
+          <input id="ledger-spoilage" type="number" min="0" step="any" inputmode="decimal" placeholder="150" class="w-full p-2.5 border border-slate-300 rounded-xl">
         </div>
       </div>
       <div class="flex justify-end space-x-2 pt-2 border-t border-slate-100">
         <button onclick="closeRecordSaleModal()" class="px-4 py-2 text-xs text-slate-600 hover:bg-slate-100 rounded-xl font-semibold">Cancel</button>
-        <button onclick="submitLedgerEntry()" class="px-4 py-2 text-xs bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-semibold shadow-sm">Save Entry</button>
+        <span id="ledger-feedback" role="alert" class="text-xs text-red-700"></span>
+        <button id="ledger-save" onclick="submitLedgerEntry()" class="px-4 py-2 text-xs bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-semibold shadow-sm">Save Entry</button>
       </div>
     </div>
   </div>

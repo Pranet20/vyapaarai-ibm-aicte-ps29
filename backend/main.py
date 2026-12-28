@@ -81,9 +81,9 @@ class AddProductRequest(BaseModel):
 
 class LedgerEntryRequest(BaseModel):
     date: str
-    wholesale_cost: float
-    sales_revenue: float
-    spoilage_loss: float = 0.0
+    wholesale_cost: float = Field(ge=0, allow_inf_nan=False)
+    sales_revenue: float = Field(ge=0, allow_inf_nan=False)
+    spoilage_loss: float = Field(default=0.0, ge=0, allow_inf_nan=False)
 
 class MandiQueryRequest(BaseModel):
     commodity: str
