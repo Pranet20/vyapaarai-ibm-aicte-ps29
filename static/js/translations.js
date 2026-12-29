@@ -1,7 +1,7 @@
 /**
  * Client-Side Dynamic Translation Engine for 11 Official Indian Languages
  */
-const I18N = {
+window.I18N = {
   en: {
     title: "VyapaarAI",
     badge: "PS #29 • AICTE 2026",

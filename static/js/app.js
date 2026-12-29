@@ -47,6 +47,7 @@ function changeLanguage(langKey) {
 }
 
 function applyLanguage(langKey) {
+  document.documentElement.lang = langKey;
   const dict = (window.I18N && window.I18N[langKey]) ? window.I18N[langKey] : window.I18N["en"];
   if (!dict) return;
 
@@ -502,7 +503,8 @@ async function executeAgentAnalysis() {
 function renderAgentResults(data) {
   const roadmapDiv = document.getElementById("agent-roadmap-output");
   if (data.agent_roadmap) {
-    roadmapDiv.innerHTML = marked.parse(data.agent_roadmap);
+    roadmapDiv.style.whiteSpace = "pre-wrap";
+    roadmapDiv.textContent = data.agent_roadmap;
   }
 
   const citationsBox = document.getElementById("rag-citations-box");
@@ -570,6 +572,10 @@ function updatePricingCalculations() {
 // -------------------------------------------------------------
 async function initVendingMap() {
   const container = document.getElementById("vending-map-container");
+  if (container && !window.L) {
+    container.textContent = "Map unavailable. Reconnect and reload to see vending zones.";
+    return;
+  }
   if (!container) return;
 
   if (leafletMap) {
