@@ -90,3 +90,14 @@ def test_api_vendors_crud():
     assert ledger_res.status_code == 200
     assert ledger_res.json()["net_profit"] == 550.0
 
+
+
+def test_invalid_ledger_amounts_leave_records_unchanged(isolated_store):
+    before = isolated_store.read_bytes()
+    vendor_id = client.get("/api/vendors").json()[0]["id"]
+    for field in ("wholesale_cost", "sales_revenue", "spoilage_loss"):
+        for value in (-1, "NaN", "Infinity"):
+            body = {"date": "2026-12-28", "wholesale_cost": 10, "sales_revenue": 25}
+            body[field] = value
+            assert client.post(f"/api/vendors/{vendor_id}/ledger", json=body).status_code == 422
+    assert isolated_store.read_bytes() == before
