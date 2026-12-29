@@ -74,3 +74,9 @@ git diff --exit-code -- data/vendors.json
 ```
 
 GitHub Actions runs the offline suite on pull requests and pushes to main. Coverage includes pricing, retrieval, vendor operations, concurrent ledger writes, storage failures, simulation policy and mocked provider recovery. Live watsonx.ai service availability requires separate verification.
+
+## Private operator mode
+
+By default use only the loopback address on your own machine. To require sign-in, set a unique strong `VYAPAAR_OPERATOR_PASSWORD` in the server environment before starting, then sign in as `operator`. Never commit credentials. Serve the browser and API from the same origin. Require HTTPS outside loopback and configure proxy headers and forwarded host correctly. Always enable authentication behind a proxy.
+
+This is one operator managing a shared set of stalls. It does not isolate independent vendor accounts. Keep it private. The language menu can be checked with `node --test tests/languages.cjs`. The offline simulator can return English text when a translation is unavailable.

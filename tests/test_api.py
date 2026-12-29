@@ -101,3 +101,16 @@ def test_invalid_ledger_amounts_leave_records_unchanged(isolated_store):
             body[field] = value
             assert client.post(f"/api/vendors/{vendor_id}/ledger", json=body).status_code == 422
     assert isolated_store.read_bytes() == before
+
+
+def test_private_operator_mode(monkeypatch):
+    import secrets
+    password = secrets.token_urlsafe()
+    monkeypatch.setenv("VYAPAAR_OPERATOR_PASSWORD", password)
+    assert client.get("/api/vendors").status_code == 401
+    assert client.get("/").status_code == 401
+    response = client.get("/api/vendors", auth=("operator", password))
+    assert response.status_code == 200
+    assert "no-store" in response.headers["cache-control"]
+    assert client.post("/api/analyze", headers={"Origin": "https://example.org"},
+                       auth=("operator", password), json={}).status_code == 403

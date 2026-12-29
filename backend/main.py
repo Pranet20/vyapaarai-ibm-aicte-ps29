@@ -1,5 +1,7 @@
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.middleware.cors import CORSMiddleware
+import base64
+import os
+import secrets
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import JSONResponse, FileResponse
 from pydantic import BaseModel, Field
@@ -24,14 +26,28 @@ app = FastAPI(
     description=settings.DESCRIPTION
 )
 
-# CORS Middleware
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+
+@app.middleware("http")
+async def operator_access(request: Request, call_next):
+    """Same-origin dashboard. Keep unauthenticated demos on loopback only."""
+    origin = request.headers.get("origin")
+    if request.method not in ("GET", "HEAD") and origin and origin != str(request.base_url).rstrip("/"):
+        return JSONResponse({"detail": "Use the dashboard origin"}, status_code=403)
+    password = os.getenv("VYAPAAR_OPERATOR_PASSWORD", "")
+    if password:
+        expected = b"Basic " + base64.b64encode(("operator:" + password).encode())
+        if not secrets.compare_digest(request.headers.get("authorization", "").encode(), expected):
+            return JSONResponse({"detail": "Operator sign-in required"}, status_code=401,
+                                headers={"WWW-Authenticate": 'Basic realm="VyapaarAI", charset="UTF-8"'})
+    else:
+        local = {"127.0.0.1", "localhost", "::1", "testclient", "testserver"}
+        if not request.client or request.client.host not in local or request.url.hostname not in local:
+            return JSONResponse({"detail": "Configure private operator access"}, status_code=403)
+    response = await call_next(request)
+    if request.url.path.startswith(("/api/", "/static/generated_qr/")):
+        response.headers["Cache-Control"] = "private, no-store"
+    return response
+
 
 from backend.translations import LANGUAGES
 from backend.vendor_store import vendor_store, StorageError, RecordNotFound
